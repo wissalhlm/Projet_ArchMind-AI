@@ -1,0 +1,14 @@
+[
+  {
+    "name": "PostgreSQL",
+    "category": "database"
+  },
+  {
+    "name": "FastAPI",
+    "category": "backend"
+  },
+  {
+    "name": "React",
+    "category": "frontend"
+  }
+]

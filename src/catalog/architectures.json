@@ -1,0 +1,14 @@
+[
+  {
+    "name": "monolith",
+    "label": "Monolithic Architecture"
+  },
+  {
+    "name": "modular_monolith",
+    "label": "Modular Monolith"
+  },
+  {
+    "name": "microservices",
+    "label": "Microservices Architecture"
+  }
+]

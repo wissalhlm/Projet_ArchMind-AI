@@ -1,0 +1,26 @@
+[
+  {
+    "id": "frontend",
+    "name": "Frontend",
+    "type": "frontend",
+    "responsibility": "Interface utilisateur"
+  },
+  {
+    "id": "backend",
+    "name": "Backend",
+    "type": "backend",
+    "responsibility": "Logique métier"
+  },
+  {
+    "id": "auth",
+    "name": "Authentication",
+    "type": "auth",
+    "responsibility": "Utilisateurs et accès"
+  },
+  {
+    "id": "db",
+    "name": "Database",
+    "type": "database",
+    "responsibility": "Stockage des données"
+  }
+]
