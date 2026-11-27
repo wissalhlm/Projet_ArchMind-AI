@@ -1,17 +1,42 @@
 import streamlit as st
-from streamlit_mermaid import st_mermaid # <-- IMPORT AJOUTÉ POUR LE DIAGRAMME
+import base64
+import zlib
+import urllib.parse
 
 # --- IMPORTS DES MODULES DE L'ÉQUIPE ---
 from src.services.requirements_analyzer import analyze_requirements
 from src.engine.architecture.architecture_engine import build_architecture
 from src.engine.evaluation.solution_comparator import compare_architectures
 from src.generators.c4_generator import generate_c4_diagram
+from src.generators.component_generator import generate_component
+from src.generators.sequence_generator import generate_sequence_diagram
 from src.generators.report_generator import generate_markdown_report
 
-# --- CONFIGURATION DE LA PAGE ---
 st.set_page_config(page_title="ArchMind AI", page_icon="🧠", layout="wide")
 
-# --- INITIALISATION DE LA MÉMOIRE (Session State) ---
+# ==========================================
+# FONCTION D'AFFICHAGE ULTRA-ROBUSTE (KROKI.IO)
+# ==========================================
+def afficher_diagramme_mermaid(code_mermaid):
+    """
+    Encode le code Mermaid en base64 et utilise l'API Kroki.io 
+    pour générer une image SVG parfaite, sans bug d'affichage.
+    """
+    try:
+        # 1. Encodage du texte en base64 (méthode officielle Kroki)
+        compressed = zlib.compress(code_mermaid.encode('utf-8'), 9)
+        encoded = base64.urlsafe_b64encode(compressed).decode('ascii')
+        
+        # 2. Création de l'URL de l'image
+        url = f"https://kroki.io/mermaid/svg/{encoded}"
+        
+        # 3. Affichage de l'image avec Streamlit
+        st.image(url, use_container_width=True)
+    except Exception as e:
+        st.error(f"Erreur de génération du diagramme : {e}")
+        st.code(code_mermaid, language="mermaid")
+
+# --- INITIALISATION DE LA MÉMOIRE ---
 if "started" not in st.session_state:
     st.session_state.started = False
 if "model" not in st.session_state:
@@ -34,34 +59,16 @@ if not st.session_state.started:
     st.markdown('<p class="subtitle">Transformez votre idée en architecture logicielle structurée, visualisable et justifiée.</p>', unsafe_allow_html=True)
     
     st.write("")
-    
     col1, col2, col3 = st.columns(3)
-    
     with col1:
-        st.markdown('''
-            <div class="feature-box">
-                <h3>🤖 1. Analyse IA</h3>
-                <p>Extraction automatique des besoins fonctionnels et non-fonctionnels à partir de votre description.</p>
-            </div>
-        ''', unsafe_allow_html=True)
+        st.markdown('<div class="feature-box"><h3>🤖 1. Analyse IA</h3><p>Extraction automatique des besoins fonctionnels et non-fonctionnels.</p></div>', unsafe_allow_html=True)
     with col2:
-        st.markdown('''
-            <div class="feature-box">
-                <h3>🏗️ 2. Architecture</h3>
-                <p>Proposition du meilleur style architectural (Monolith, Microservices...) et des composants adaptés.</p>
-            </div>
-        ''', unsafe_allow_html=True)
+        st.markdown('<div class="feature-box"><h3>🏗️ 2. Architecture</h3><p>Proposition du meilleur style architectural et des composants adaptés.</p></div>', unsafe_allow_html=True)
     with col3:
-        st.markdown('''
-            <div class="feature-box">
-                <h3>📊 3. Visualisation</h3>
-                <p>Génération de diagrammes C4, de tableaux comparatifs et de rapports techniques téléchargeables.</p>
-            </div>
-        ''', unsafe_allow_html=True)
+        st.markdown('<div class="feature-box"><h3>📊 3. Visualisation</h3><p>Génération de diagrammes C4, de composants et de séquence.</p></div>', unsafe_allow_html=True)
     
     st.write("")
     st.write("")
-    
     _, col_btn, _ = st.columns([1, 1, 1])
     with col_btn:
         if st.button("🚀 Commencer la conception", type="primary", use_container_width=True):
@@ -79,35 +86,27 @@ else:
             st.session_state.model = None 
             st.rerun()
         st.divider()
-        st.info("💡 **Astuce :** Décrivez votre projet avec le plus de détails possible (volumétrie, budget, équipe) pour une meilleure analyse.")
+        st.info("💡 **Astuce :** Décrivez votre projet avec le plus de détails possible.")
 
     tab1, tab2, tab3, tab4, tab5 = st.tabs([
         "1. Description", "2. Analyse des besoins", "3. Architecture proposée", 
         "4. Diagrammes", "5. Rapport"
     ])
 
-    # --- ONGLET 1 : DESCRIPTION ---
+    # --- ONGLET 1 ---
     with tab1:
         st.header("Décrivez votre projet")
-        st.write("Décrivez votre projet en langage naturel. L'IA se chargera d'en extraire les besoins et de proposer une architecture.")
-        
-        user_input = st.text_area(
-            "Langage naturel :", 
-            height=200, 
-            placeholder="Ex: Je souhaite développer une plateforme e-learning pour 5000 étudiants avec des cours vidéo..."
-        )
+        user_input = st.text_area("Langage naturel :", height=200, placeholder="Ex: Je souhaite développer une plateforme e-learning...")
         
         if st.button("🚀 Analyser et générer l'architecture", type="primary"):
             if user_input.strip():
                 try:
                     with st.spinner("1/2 : Analyse des besoins par l'IA..."):
                         requirements = analyze_requirements(user_input)
-                    
                     with st.spinner("2/2 : Conception de l'architecture..."):
                         model = build_architecture(requirements)
                         st.session_state.model = model
-                        
-                    st.success("✅ Architecture générée avec succès ! Regardez les onglets suivants.")
+                    st.success("✅ Architecture générée avec succès !")
                     st.balloons()
                 except Exception as e:
                     st.error(f"Une erreur est survenue : {e}")
@@ -116,40 +115,35 @@ else:
 
     model = st.session_state.model
 
-    # --- ONGLET 2 : BESOINS ---
+    # --- ONGLET 2 ---
     with tab2:
         st.header("Besoins extraits")
         if model:
             st.write(f"**Projet :** {model.requirements.project_name}")
             st.write(f"**Résumé :** {model.requirements.summary}")
-            
             st.subheader("Besoins fonctionnels")
             for req in model.requirements.functional:
                 st.write(f"- **[{req.id}]** {req.description} *(Priorité: {req.priority.value})*")
-                
             if model.requirements.non_functional:
                 st.subheader("Besoins non-fonctionnels")
                 for req in model.requirements.non_functional:
                     st.write(f"- **[{req.id}]** {req.description} *(Catégorie: {req.category.value})*")
-
             if model.requirements.questions:
-                st.warning("⚠️ **Informations manquantes détectées :**")
+                st.warning("⚠️ **Informations manquantes :**")
                 for q in model.requirements.questions:
-                    st.write(f"- {q.question} *(Raison : {q.reason})*")
+                    st.write(f"- {q.question}")
         else:
             st.info("👈 Veuillez d'abord analyser un projet dans l'onglet 1.")
 
-    # --- ONGLET 3 : COMPARAISON ---
+    # --- ONGLET 3 ---
     with tab3:
         st.header("Comparaison des solutions")
         if model:
             comparaison = compare_architectures(model)
-            
             st.subheader(f"Sujet : {comparaison.subject}")
             recommended_name = comparaison.recommended.replace("_", " ").title()
             st.success(f"Recommandation : **{recommended_name}**")
             st.write(f"*Justification :* {comparaison.rationale}")
-            
             data_table = []
             for i in range(len(comparaison.options[0].scores)):
                 row = {"Critère": comparaison.options[0].scores[i].criterion}
@@ -167,26 +161,33 @@ else:
     with tab4:
         st.header("Diagrammes Techniques")
         if model:
-            st.write("Voici le diagramme C4 généré à partir des composants de votre architecture :")
+            d_tab1, d_tab2, d_tab3 = st.tabs(["C4 Container", "UML Component", "UML Sequence"])
             
-            # On génère le code propre
-            c4_code = generate_c4_diagram(model)
-            
-            # On utilise la librairie streamlit_mermaid pour le dessin
-            st_mermaid(c4_code)
-            
+            with d_tab1:
+                st.subheader("Diagramme C4 Container")
+                c4_code = generate_c4_diagram(model)
+                afficher_diagramme_mermaid(c4_code)
+                
+            with d_tab2:
+                st.subheader("Diagramme UML de Composants")
+                comp_code = generate_component(model)
+                afficher_diagramme_mermaid(comp_code)
+                
+            with d_tab3:
+                st.subheader("Diagramme UML de Séquence")
+                st.write("Scénario : Connexion d'un utilisateur")
+                seq_code = generate_sequence_diagram(model)
+                afficher_diagramme_mermaid(seq_code)
         else:
             st.info("👈 Veuillez d'abord analyser un projet dans l'onglet 1.")
 
-    # --- ONGLET 5 : RAPPORT ---
+    # --- ONGLET 5 ---
     with tab5:
         st.header("Rapport Final")
         if model:
             report_text = generate_markdown_report(model)
-            
             with st.expander("Afficher / Masquer l'aperçu", expanded=True):
                 st.markdown(report_text)
-                
             st.divider()
             st.download_button(
                 label="📥 Télécharger le rapport (Markdown)",
