@@ -10,7 +10,9 @@ Chaîne anti-hallucination :
   4. les besoins déduits (non écrits) sont marqués « [Déduit] » et plafonnés ;
   5. les informations manquantes et les questions viennent d'une liste de
      contrôle déterministe (clarification.py), pas du LLM ;
-  6. les IDs (FR-xx, NFR-xx, C-xx) sont attribués par Python.
+  6. les IDs (FR-xx, NFR-xx, C-xx) sont attribués par Python ;
+  7. un classifieur ML (src/ml/classifier.py), entraîné sur des exigences annotées
+     par des experts, donne un second avis sur chaque besoin et signale les désaccords.
 
 Test rapide :  python -m src.services.requirements_analyzer tests/fixtures/projects/e_learning.txt
 """
@@ -30,6 +32,7 @@ from src.core.schemas import (
     NonFunctionalRequirement,
     ProjectRequirements,
 )
+from src.ml.classifier import classify_requirements
 from src.services import grounding as g
 from src.services.clarification import find_missing, to_missing_info, to_questions
 from src.services.llm_service import generate_structured
@@ -223,6 +226,12 @@ def analyze_with_report(
         for i, c in enumerate(grounded.constraints, 1)
     ]
 
+    # Second avis du modèle ML (ne bloque jamais l'analyse si le modèle est absent)
+    ml_classification = classify_requirements(functional, non_functional)
+    for item in ml_classification:
+        if item.alert:
+            log.info("Alerte ML %s : %s", item.requirement_id, item.alert)
+
     context = description + " " + " ".join(answers.values())
     missing = find_missing(context, {c.type for c in constraints}, set(answers))
 
@@ -236,6 +245,7 @@ def analyze_with_report(
         constraints=constraints,
         missing_info=to_missing_info(missing),
         questions=to_questions(missing),
+        ml_classification=ml_classification,
     )
     return requirements, grounded.dropped
 
