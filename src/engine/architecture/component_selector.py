@@ -254,7 +254,11 @@ class ComponentSelector:
     def _map_nfr(req: ProjectRequirements, ids: list[str], satisfies: dict[str, list[str]]) -> None:
         targets = {NFC.SECURITY: "auth", NFC.PERFORMANCE: "cache" if "cache" in ids else "backend",
                    NFC.SCALABILITY: "api_gateway" if "api_gateway" in ids else "backend",
-                   NFC.AVAILABILITY: "api_gateway" if "api_gateway" in ids else "backend"}
+                   NFC.AVAILABILITY: "api_gateway" if "api_gateway" in ids else "backend",
+                   NFC.COMPLIANCE: "db",              # hébergement et conservation des données
+                   NFC.USABILITY: "frontend",
+                   NFC.MAINTAINABILITY: "backend",
+                   NFC.COST: "backend"}
         for n in req.non_functional:
             cid = targets.get(n.category)
             if cid in satisfies:

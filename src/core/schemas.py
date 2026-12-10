@@ -46,6 +46,20 @@ class ClarificationQuestion(BaseModel):
     answer: Optional[str] = None
 
 
+class RequirementClassification(BaseModel):
+    """Résultat du classifieur ML pour un besoin (src/ml/classifier.py)."""
+
+    requirement_id: str = Field(..., examples=["NFR-01"])
+    text: str
+    ml_label: str = Field(..., description="Classe PROMISE prédite (F, PE, SE, SC, US…)")
+    ml_label_name: str = Field(..., examples=["Performance"])
+    ml_functional: bool = Field(..., description="Le modèle ML voit-il un besoin fonctionnel ?")
+    confidence: float = Field(..., ge=0, le=1)
+    top3: list[str] = []
+    agrees_with_llm: bool = True
+    alert: str = ""
+
+
 class ProjectRequirements(BaseModel):
     project_name: str
     summary: str
@@ -54,6 +68,7 @@ class ProjectRequirements(BaseModel):
     constraints: list[Constraint] = []
     missing_info: list[str] = []
     questions: list[ClarificationQuestion] = []
+    ml_classification: list[RequirementClassification] = []
 
 
 # ------------------------- Étapes 3-4 : architecture ------------------------ #
