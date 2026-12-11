@@ -236,6 +236,6 @@
   "diagrams": {
     "c4_container": "flowchart LR\n  frontend[Frontend] --> backend[Backend]\n  backend --> db[(Database)]",
     "component": null,
-    "sequence": null
+    "sequences": []
   }
 }
