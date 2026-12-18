@@ -46,6 +46,38 @@ class ClarificationQuestion(BaseModel):
     answer: Optional[str] = None
 
 
+class SequenceStep(BaseModel):
+    """Une étape d'un scénario de séquence décrit dans la demande."""
+
+    sender: str = ""
+    receiver: str = ""
+    message: str = ""
+    response: str = ""                       # message de retour éventuel (-->>)
+    fragment: str = ""                       # "", "alt", "opt", "else", "end"
+    condition: str = ""                      # libellé du alt/opt
+
+
+class SequenceScenario(BaseModel):
+    """Scénario de séquence demandé explicitement (ex. « passer une commande »)."""
+
+    title: str
+    steps: list[SequenceStep] = []
+
+
+class RequirementClassification(BaseModel):
+    """Résultat du classifieur ML pour un besoin (src/ml/classifier.py)."""
+
+    requirement_id: str = Field(..., examples=["NFR-01"])
+    text: str
+    ml_label: str = Field(..., description="Classe PROMISE prédite (F, PE, SE, SC, US…)")
+    ml_label_name: str = Field(..., examples=["Performance"])
+    ml_functional: bool = Field(..., description="Le modèle ML voit-il un besoin fonctionnel ?")
+    confidence: float = Field(..., ge=0, le=1)
+    top3: list[str] = []
+    agrees_with_llm: bool = True
+    alert: str = ""
+
+
 class ProjectRequirements(BaseModel):
     project_name: str
     summary: str
@@ -54,6 +86,15 @@ class ProjectRequirements(BaseModel):
     constraints: list[Constraint] = []
     missing_info: list[str] = []
     questions: list[ClarificationQuestion] = []
+    ml_classification: list[RequirementClassification] = []
+    sequence_count: int = Field(
+        default=1, ge=1, le=10,
+        description="Nombre de diagrammes de séquence demandés dans la description",
+    )
+    sequence_scenarios: list[SequenceScenario] = Field(
+        default_factory=list,
+        description="Scénarios de séquence décrits dans la demande (extraits par le LLM)",
+    )
 
 
 # ------------------------- Étapes 3-4 : architecture ------------------------ #
@@ -134,7 +175,7 @@ class ValidationReport(BaseModel):
 class ArchitectureDiagrams(BaseModel):
     c4_container: Optional[str] = None   # code Mermaid
     component: Optional[str] = None      # code Mermaid
-    sequence: Optional[str] = None       # code Mermaid
+    sequences: list[str] = []            # codes Mermaid (un par scénario)
 
 
 # ------------------------------- Modèle central ----------------------------- #
