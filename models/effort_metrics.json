@@ -1,0 +1,116 @@
+{
+  "date": "2026-12-18",
+  "detailed_china": {
+    "model": "random_forest",
+    "features": [
+      "fp_ei",
+      "fp_eo",
+      "fp_eq",
+      "fp_ilf",
+      "fp_eif",
+      "log_ufp"
+    ],
+    "trained_rows": 499,
+    "cv": {
+      "mae_hours": 2527.47,
+      "rmse_hours": 5299.89,
+      "mape_percent": 115.34,
+      "r2": 0.33,
+      "median_abs_error_hours": 976.46
+    },
+    "all_cv": {
+      "random_forest": {
+        "mae_hours": 2527.47,
+        "rmse_hours": 5299.89,
+        "mape_percent": 115.34,
+        "r2": 0.33,
+        "median_abs_error_hours": 976.46
+      },
+      "hist_gradient_boosting": {
+        "mae_hours": 2760.42,
+        "rmse_hours": 5509.4,
+        "mape_percent": 129.51,
+        "r2": 0.276,
+        "median_abs_error_hours": 1073.51
+      },
+      "ridge_log": {
+        "mae_hours": 2695.3,
+        "rmse_hours": 6157.68,
+        "mape_percent": 109.45,
+        "r2": 0.095,
+        "median_abs_error_hours": 963.85
+      }
+    },
+    "residual_interval_log": [
+      -1.2718624063832162,
+      1.1822919318274308
+    ]
+  },
+  "size_multisource": {
+    "model": "ridge_log",
+    "features": [
+      "log_fp_size"
+    ],
+    "trained_rows": 787,
+    "cv": {
+      "mae_hours": 2431.37,
+      "rmse_hours": 5157.23,
+      "mape_percent": 98.44,
+      "r2": 0.521,
+      "median_abs_error_hours": 985.87
+    },
+    "all_cv": {
+      "random_forest": {
+        "mae_hours": 2742.76,
+        "rmse_hours": 5904.52,
+        "mape_percent": 119.43,
+        "r2": 0.373,
+        "median_abs_error_hours": 1243.44
+      },
+      "hist_gradient_boosting": {
+        "mae_hours": 2673.16,
+        "rmse_hours": 6058.67,
+        "mape_percent": 114.89,
+        "r2": 0.34,
+        "median_abs_error_hours": 1193.86
+      },
+      "ridge_log": {
+        "mae_hours": 2431.37,
+        "rmse_hours": 5157.23,
+        "mape_percent": 98.44,
+        "r2": 0.521,
+        "median_abs_error_hours": 985.87
+      }
+    },
+    "external": {
+      "china": {
+        "mae_hours": 2346.86,
+        "rmse_hours": 4535.44,
+        "mape_percent": 129.13,
+        "r2": 0.509,
+        "median_abs_error_hours": 1098.63
+      },
+      "desharnais": {
+        "mae_hours": 3189.71,
+        "rmse_hours": 4786.58,
+        "mape_percent": 57.5,
+        "r2": -0.188,
+        "median_abs_error_hours": 1803.53
+      },
+      "kitchenham": {
+        "mae_hours": 1576.92,
+        "rmse_hours": 4419.91,
+        "mape_percent": 109.2,
+        "r2": 0.786,
+        "median_abs_error_hours": 737.71
+      },
+      "maxwell": {
+        "mae_hours": 4736.7,
+        "rmse_hours": 9268.3,
+        "mape_percent": 43.11,
+        "r2": 0.208,
+        "median_abs_error_hours": 2135.19
+      }
+    }
+  }
+}
