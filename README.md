@@ -211,3 +211,6 @@ pyproject.toml              paquet Python (wheel)
 - Branches : `m1/...`, `m2/...`, `m3/...` ; merge sur `main` chaque jour.
 - `schemas.py` est le contrat : toute modification est annoncée à l'équipe.
 - Développer avec `tests/fixtures/sample_model.json` en attendant les autres modules.
+
+---
+_Contribution Membre 3 (Hajar) : interface de clarification, comparaison, validation, diagrammes C4, séquences et rapport._
