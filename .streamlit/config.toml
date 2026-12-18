@@ -1,0 +1,16 @@
+# Thème d'ArchMind AI (sombre, accent indigo), complété par le CSS de app.py
+[theme]
+base = "dark"
+primaryColor = "#818cf8"
+backgroundColor = "#070b18"
+secondaryBackgroundColor = "#0f172a"
+textColor = "#e6ebf5"
+
+[client]
+# Version client : pas de bouton « Deploy », pas de menu développeur,
+# pas de détail technique (trace Python) en cas d'erreur
+toolbarMode = "minimal"
+showErrorDetails = "none"
+
+[browser]
+gatherUsageStats = false

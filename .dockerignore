@@ -1,0 +1,28 @@
+# Jamais dans l'image : secrets, environnements et caches locaux
+.env
+.venv/
+venv/
+.cache/
+.pytest_cache/
+**/__pycache__/
+*.pyc
+.git/
+.github/
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose.yml
+
+# Inutile à l'exécution de l'application
+tests/
+outputs/*
+!outputs/.gitkeep
+*.md
+!README.md
+
+# Suivi d'expériences et paquets construits : propres à chaque machine
+mlruns/
+mlflow.db
+build/
+dist/
+*.egg-info/

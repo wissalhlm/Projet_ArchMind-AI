@@ -1,0 +1,85 @@
+# ArchMind AI avec Docker
+#
+#   docker compose up --build                      application + LLM local (Ollama) -> http://localhost:8501
+#   docker compose --profile train run --rm train  réentraîne les deux modèles ML, suivis dans MLflow
+#   docker compose --profile mlflow up mlflow      interface MLflow -> http://localhost:5000
+#
+# Variables utiles (fichier .env à côté de ce fichier, ou dans le terminal) :
+#   LLM_MODEL=qwen3-vl:4b-instruct      modèle Ollama à utiliser (téléchargé au 1er lancement)
+#   ARCHMIND_MODE=dev                   version complète (soutenance) ; client par défaut
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_data:/root/.ollama          # les modèles téléchargés sont conservés entre deux lancements
+    ports:
+      - "11434:11434"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  # Télécharge le modèle une fois, puis s'arrête (plusieurs minutes au premier lancement)
+  ollama-pull:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${LLM_MODEL:-qwen3:1.7b}"]
+    restart: "no"
+
+  app:
+    build: .
+    image: archmind-ai:latest
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+    environment:
+      LLM_PROVIDER: ollama
+      LLM_MODEL: ${LLM_MODEL:-qwen3:1.7b}
+      OLLAMA_HOST: http://ollama:11434
+      ARCHMIND_MODE: ${ARCHMIND_MODE:-client}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-900}
+    ports:
+      - "8501:8501"
+    restart: unless-stopped
+
+  # Entraînement des modèles ML avec suivi MLflow (à la demande : profil « train »).
+  # Le dossier du projet est monté : models/, reports/ et mlflow.db sont écrits sur la machine hôte.
+  train:
+    profiles: ["train"]
+    build:
+      context: .
+      args:
+        INSTALL_MLFLOW: "true"
+    image: archmind-ai-train:latest
+    user: root
+    environment:
+      ARCHMIND_MLFLOW: "1"
+    volumes:
+      - ./:/app
+    command: ["sh", "-c", "python -m src.ml.train --skip-baseline && python -m src.ml.train_effort"]
+
+  # Interface MLflow sur la base locale mlflow.db (à la demande : profil « mlflow »)
+  mlflow:
+    profiles: ["mlflow"]
+    build:
+      context: .
+      args:
+        INSTALL_MLFLOW: "true"
+    image: archmind-ai-train:latest
+    user: root
+    volumes:
+      - ./:/app
+    ports:
+      - "5000:5000"
+    command: ["mlflow", "ui", "--host", "0.0.0.0", "--port", "5000",
+              "--backend-store-uri", "sqlite:////app/mlflow.db"]
+
+volumes:
+  ollama_data:
