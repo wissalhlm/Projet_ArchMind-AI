@@ -228,7 +228,3 @@ model_card_*.md, publish_cards.py   model cards Hugging Face
 | `src/engine/evaluation/`, `src/generators/` (c4, sequence, report, templates), `app.py`, `src/ml/train.py`, `models/`, `reports/` | Membre 3 |
 | `src/pipeline.py`, `docs/contracts.md`, `tests/fixtures/`, `tests/test_integration.py`, `requirements.txt`, `README.md` | Partagé (PR + 1 relecture) |
 
-## Règles Git
-- Branches : `m1/...`, `m2/...`, `m3/...` ; merge sur `main` chaque jour.
-- `schemas.py` est le contrat : toute modification est annoncée à l'équipe.
-- Développer avec `tests/fixtures/sample_model.json` en attendant les autres modules.
