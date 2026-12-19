@@ -42,25 +42,6 @@ sur des projets réels du dépôt PROMISE (China, Desharnais, Maxwell, Kitchenha
 Les besoins extraits sont convertis en points de fonction, puis le modèle renvoie une fourchette
 (onglet Architecture et rapport). Détails et limites : `docs/ml_dataset.md`.
 
-## Modèles publics (Hugging Face)
-
-Les deux modèles ML sont publiés ouvertement avec leurs métriques, données d'entraînement et limites
-documentées (model cards) :
-
-- [WissalHalimi/archmind-classifier](https://huggingface.co/WissalHalimi/archmind-classifier) — classifieur d'exigences (SVM + TF-IDF)
-- [WissalHalimi/archmind-effort](https://huggingface.co/WissalHalimi/archmind-effort) — estimateur d'effort (régression sur points de fonction)
-- [WissalHalimi/archmind-datasets](https://huggingface.co/datasets/WissalHalimi/archmind-datasets) — jeux de données d'entraînement harmonisés (parquet, dataset card)
-
-Téléchargement et chargement :
-
-```python
-from huggingface_hub import hf_hub_download
-import joblib
-
-path = hf_hub_download("WissalHalimi/archmind-classifier", "classifier_svm.joblib")
-clf = joblib.load(path)
-```
-
 ## Suivi d'expériences MLflow (optionnel)
 
 Si `mlflow` est installé, les scripts d'entraînement enregistrent automatiquement leurs runs dans
@@ -186,7 +167,6 @@ l'asynchrone — aucune relation inventée.
 |---|---|
 | `python -m src.ml.prepare_data` | `data/raw` → `data/processed` (parsing, harmonisation des classes, dédoublonnage) |
 | `python -m src.ml.train` | comparaison des modèles (CV 10 folds) + entraînement du modèle déployé → `models/`, `reports/ml/` |
-| `python -m src.ml.train_effort` | entraînement de l'estimateur d'effort → `models/`, `reports/ml/effort_report.md` |
 | `python -m src.ml.classifier "Le système doit répondre en moins de 2 secondes"` | classer une ou plusieurs exigences |
 
 Résultats (détails : `reports/ml/rapport_entrainement.md`, dataset : `docs/ml_dataset.md`) :
@@ -216,7 +196,6 @@ tests/                      tests automatisés (pytest)
 Dockerfile, docker-compose.yml, .dockerignore   conteneurisation (app + Ollama + MLflow)
 .github/workflows/ci.yml    intégration continue (tests, ML/MLflow, wheel, Docker)
 pyproject.toml              paquet Python (wheel)
-model_card_*.md, publish_cards.py   model cards Hugging Face
 ```
 
 ## Propriété des fichiers (ne modifier que les siens, sinon pull request)
@@ -228,3 +207,10 @@ model_card_*.md, publish_cards.py   model cards Hugging Face
 | `src/engine/evaluation/`, `src/generators/` (c4, sequence, report, templates), `app.py`, `src/ml/train.py`, `models/`, `reports/` | Membre 3 |
 | `src/pipeline.py`, `docs/contracts.md`, `tests/fixtures/`, `tests/test_integration.py`, `requirements.txt`, `README.md` | Partagé (PR + 1 relecture) |
 
+## Règles Git
+- Branches : `m1/...`, `m2/...`, `m3/...` ; merge sur `main` chaque jour.
+- `schemas.py` est le contrat : toute modification est annoncée à l'équipe.
+- Développer avec `tests/fixtures/sample_model.json` en attendant les autres modules.
+
+---
+_Contribution Membre 3 (Hajar) : interface de clarification, comparaison, validation, diagrammes C4, séquences et rapport._

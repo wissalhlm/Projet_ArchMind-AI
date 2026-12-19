@@ -8,3 +8,8 @@ outputs/*
 !outputs/.gitkeep
 .vscode/
 .idea/
+.cache/
+mlruns/
+mlflow.db
+dist/
+build/

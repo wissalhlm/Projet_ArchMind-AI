@@ -1,0 +1,162 @@
+# Intégration continue d'ArchMind AI, à chaque push et pull request :
+#  1. tests      : les tests automatisés (sans LLM : les tests qui demandent Ollama sont ignorés) ;
+#  2. ml         : réentraînement des deux modèles avec suivi MLflow, puis contrôle des scores ;
+#  3. package    : construction du wheel et installation dans un environnement vierge ;
+#  4. docker     : construction de l'image et test de démarrage de l'application.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  tests:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    env:
+      ARCHMIND_MLFLOW: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Vérifier que les modèles ML livrés se chargent
+        run: |
+          python -c "from src.ml.classifier import is_available; assert is_available(), 'classifieur absent'"
+          python -c "from src.ml.paths import EFFORT_MODEL_PATH; assert EFFORT_MODEL_PATH.exists(), 'estimateur d effort absent'"
+
+      - name: Lancer les tests
+        run: python -m pytest -q --junitxml=test-results.xml
+
+      - name: Publier le rapport de tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-py${{ matrix.python-version }}
+          path: test-results.xml
+
+  ml:
+    name: Entraînement ML + MLflow
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Installer les dépendances et MLflow
+        run: pip install -r requirements.txt "mlflow==3.18.2"
+
+      - name: Réentraîner le classifieur et l'estimateur d'effort
+        run: |
+          python -m src.ml.train --skip-baseline
+          python -m src.ml.train_effort
+
+      - name: Contrôler les runs MLflow et les scores
+        run: |
+          python - <<'PY'
+          import json, mlflow
+          mlflow.set_tracking_uri("sqlite:///mlflow.db")
+          for name in ("classifier_exigences", "effort_detailed_fp", "effort_size_multisource"):
+              exp = mlflow.get_experiment_by_name(name)
+              assert exp is not None, f"expérience MLflow absente : {name}"
+              runs = mlflow.search_runs([exp.experiment_id])
+              assert len(runs) >= 1, f"aucun run pour {name}"
+              print(f"{name}: {len(runs)} run(s)")
+          cv = json.load(open("models/metrics.json"))["modele_deploye"]["validation_croisee_francais"]
+          assert cv["accuracy_fonctionnel_vs_nf"] >= 0.85, cv
+          effort = json.load(open("models/effort_metrics.json"))["detailed_china"]["cv"]
+          assert effort["r2"] >= 0.20, effort
+          print("Scores OK :", cv["accuracy_fonctionnel_vs_nf"], effort["r2"])
+          PY
+
+      - name: Publier les métriques et la base MLflow
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlflow-run
+          path: |
+            mlflow.db
+            models/metrics.json
+            models/effort_metrics.json
+            reports/ml/
+
+  package:
+    name: Paquet (wheel)
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Construire le wheel
+        run: |
+          pip install build
+          python -m build
+
+      - name: Installer le wheel dans un environnement vierge
+        run: |
+          python -m venv /tmp/venv
+          /tmp/venv/bin/pip install dist/*.whl
+          cd /tmp && /tmp/venv/bin/python -c "import src.pipeline, src.ml.classifier, src.ml.effort_estimator; print('wheel OK')"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel
+          path: dist/
+
+  docker:
+    name: Image Docker
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Valider docker-compose.yml
+        run: docker compose config --quiet
+
+      - name: Construire l'image
+        run: docker build -t archmind-ai:ci .
+
+      - name: Démarrer l'application et vérifier qu'elle répond
+        run: |
+          docker run -d --name archmind -p 8501:8501 archmind-ai:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8501/_stcore/health; then
+              echo " -> application démarrée"; exit 0
+            fi
+            sleep 2
+          done
+          docker logs archmind
+          exit 1
+
+      - name: Arrêter le conteneur
+        if: always()
+        run: docker rm -f archmind || true
